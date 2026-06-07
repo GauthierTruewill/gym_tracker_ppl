@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gym Tracker — Push / Pull / Legs</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --text-dim: #555;
+    --accent-g: #c8f060;
+    --accent-m: #60c8f0;
+    --accent-g-dim: rgba(200,240,96,0.12);
+    --accent-m-dim: rgba(96,200,240,0.12);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* LOGIN */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+  .login-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 3rem;
+  }
+  .user-cards {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .user-card {
+    width: 180px;
+    padding: 2rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .user-card:hover { transform: translateY(-3px); }
+  .user-card.gauthier:hover { border-color: var(--accent-g); background: var(--accent-g-dim); }
+  .user-card.mathieu:hover { border-color: var(--accent-m); background: var(--accent-m-dim); }
+  .user-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 500;
+    margin: 0 auto 1rem;
+  }
+  .gauthier .user-avatar { background: var(--accent-g-dim); color: var(--accent-g); border: 1px solid var(--accent-g); }
+  .mathieu .user-avatar { background: var(--accent-m-dim); color: var(--accent-m); border: 1px solid var(--accent-m); }
+  .user-name { font-size: 16px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .user-sub { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+
+  /* APP */
+  #app-screen { display: none; min-height: 100vh; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .user-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+  }
+  .user-dot.g { background: var(--accent-g-dim); color: var(--accent-g); border: 1px solid var(--accent-g); }
+  .user-dot.m { background: var(--accent-m-dim); color: var(--accent-m); border: 1px solid var(--accent-m); }
+  .topbar-name { font-size: 14px; font-weight: 500; }
+  .topbar-week { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+  .logout-btn {
+    font-size: 12px; color: var(--text-dim); cursor: pointer;
+    padding: 6px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: none; transition: all 0.15s; font-family: var(--sans);
+  }
+  .logout-btn:hover { color: var(--text-muted); border-color: #444; }
+
+  .main { padding: 1.5rem; max-width: 680px; margin: 0 auto; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+  .stat-label { font-size: 11px; color: var(--text-dim); font-family: var(--mono); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-val { font-size: 26px; font-weight: 500; font-family: var(--mono); }
+  .stat-val.g { color: var(--accent-g); }
+  .stat-val.m { color: var(--accent-m); }
+
+  .day-tabs {
+    display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .day-tab {
+    padding: 8px 18px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; background: var(--surface);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    font-family: var(--sans);
+  }
+  .day-tab:hover { color: var(--text); border-color: #444; }
+  .day-tab.active.g { background: var(--accent-g); border-color: var(--accent-g); color: #0f0f0f; }
+  .day-tab.active.m { background: var(--accent-m); border-color: var(--accent-m); color: #0f0f0f; }
+  .day-tab.hist { font-family: var(--mono); font-size: 12px; }
+
+  .session-label {
+    font-size: 12px; color: var(--text-muted); font-family: var(--mono);
+    margin-bottom: 1rem; letter-spacing: 0.04em;
+  }
+
+  .slot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 10px;
+  }
+  .slot-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 8px; margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .slot-type {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-dim); font-family: var(--mono); padding-top: 2px;
+  }
+  .variant-select {
+    font-size: 13px; padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer; max-width: 240px;
+    font-family: var(--sans);
+  }
+  .sets-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .set-card {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    border: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .set-card:focus-within { border-color: #444; }
+  .set-label { font-size: 10px; color: var(--text-dim); font-family: var(--mono); margin-bottom: 8px; }
+  .set-inputs { display: flex; gap: 6px; align-items: center; }
+  .set-inputs input {
+    width: 52px; font-size: 13px; padding: 5px 8px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); text-align: center;
+    font-family: var(--mono);
+    transition: border-color 0.15s;
+  }
+  .set-inputs input:focus { outline: none; border-color: #555; }
+  .set-sep { font-size: 11px; color: var(--text-dim); }
+  .prev-perf { font-size: 10px; color: var(--text-dim); margin-top: 6px; font-family: var(--mono); }
+  .pr-badge {
+    display: inline-block; font-size: 9px; font-weight: 500;
+    padding: 2px 6px; border-radius: 99px; margin-left: 5px;
+    font-family: var(--mono);
+  }
+  .pr-badge.g { background: rgba(200,240,96,0.15); color: var(--accent-g); }
+  .pr-badge.m { background: rgba(96,200,240,0.15); color: var(--accent-m); }
+
+  .save-btn {
+    margin-top: 1.5rem; width: 100%; padding: 12px;
+    border: none; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.15s;
+    font-family: var(--sans); letter-spacing: 0.02em;
+  }
+  .save-btn:active { transform: scale(0.99); }
+  .save-btn.g { background: var(--accent-g); color: #0f0f0f; }
+  .save-btn.m { background: var(--accent-m); color: #0f0f0f; }
+  .save-btn:hover { opacity: 0.88; }
+
+  /* HISTORY */
+  .hist-header { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; }
+  .hist-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 8px;
+    background: var(--surface);
+  }
+  .hist-date { font-size: 13px; font-weight: 500; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .hist-day-badge {
+    font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 99px;
+  }
+  .hist-day-badge.push { background: rgba(255,160,80,0.15); color: #ffa050; }
+  .hist-day-badge.pull { background: rgba(160,80,255,0.15); color: #a050ff; }
+  .hist-day-badge.legs { background: rgba(80,200,120,0.15); color: #50c878; }
+  .hist-detail { font-size: 11px; color: var(--text-muted); font-family: var(--mono); line-height: 1.6; }
+  .empty-hist { font-size: 13px; color: var(--text-dim); padding: 2rem 0; font-family: var(--mono); }
+
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%) translateY(40px);
+    padding: 10px 20px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500; font-family: var(--mono);
+    opacity: 0; transition: all 0.25s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.g { background: var(--accent-g); color: #0f0f0f; }
+  .toast.m { background: var(--accent-m); color: #0f0f0f; }
+
+  @media (max-width: 480px) {
+    .sets-row { grid-template-columns: 1fr 1fr; }
+    .stats-row { grid-template-columns: repeat(3,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-title">Push · Pull · Legs — selecteer profiel</div>
+  <div class="user-cards">
+    <div class="user-card gauthier" onclick="login('gauthier')">
+      <div class="user-avatar">GV</div>
+      <div class="user-name">Gauthier</div>
+      <div class="user-sub">truewill.be</div>
+    </div>
+    <div class="user-card mathieu" onclick="login('mathieu')">
+      <div class="user-avatar">MV</div>
+      <div class="user-name">Mathieu</div>
+      <div class="user-sub">truewill.be</div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="user-dot" id="top-dot"></div>
+      <div>
+        <div class="topbar-name" id="top-name"></div>
+        <div class="topbar-week" id="top-week"></div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">← wissel profiel</button>
+  </div>
+  <div class="main">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">sessies</div><div class="stat-val" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">deze week</div><div class="stat-val" id="stat-week">0</div></div>
+      <div class="stat-card"><div class="stat-label">PR's</div><div class="stat-val" id="stat-prs">0</div></div>
+    </div>
+    <div class="day-tabs" id="day-tabs"></div>
+    <div id="session-view"></div>
+    <div id="history-view" style="display:none"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PROGRAM = {
+  push: {
+    label: 'push — borst · schouders · triceps',
+    slots: [
+      { type: 'Horizontale duw — borst', sets: 4, reps: '6-8', variants: ['Barbell bench press', 'Dumbbell bench press', 'Incline dumbbell press'] },
+      { type: 'Schouderdruk', sets: 3, reps: '8-10', variants: ['Dumbbell overhead press', 'Barbell overhead press', 'Arnold press'] },
+      { type: 'Schuine duw — bovenkant borst', sets: 3, reps: '10-12', variants: ['Incline barbell press', 'Cable fly hoog→laag', 'Pec deck'] },
+      { type: 'Zijwaartse deltoid', sets: 3, reps: '12-15', variants: ['Dumbbell lateral raise', 'Cable lateral raise', 'Machine lateral raise'] },
+      { type: 'Triceps', sets: 3, reps: '10-12', variants: ['Tricep pushdown cable', 'Overhead tricep extension', 'Close-grip bench press'] }
+    ]
+  },
+  pull: {
+    label: 'pull — rug · biceps · rear delt',
+    slots: [
+      { type: 'Verticale trek — breedte', sets: 4, reps: '6-8', variants: ['Lat pulldown', 'Pull-up / Assisted pull-up', 'Cable straight-arm pulldown'] },
+      { type: 'Horizontale trek — dikte', sets: 4, reps: '8-10', variants: ['Seated cable row', 'Dumbbell row', 'Barbell bent-over row'] },
+      { type: 'Heupscharnierend', sets: 3, reps: '5-6', variants: ['Deadlift conventioneel', 'Romanian deadlift', 'Trap bar deadlift'] },
+      { type: 'Rear delt / face pull', sets: 3, reps: '12-15', variants: ['Face pull cable', 'Rear delt fly dumbbell', 'Reverse pec deck'] },
+      { type: 'Biceps', sets: 3, reps: '10-12', variants: ['Barbell curl', 'Dumbbell hammer curl', 'Incline dumbbell curl'] }
+    ]
+  },
+  legs: {
+    label: 'legs — quads · hamstrings · glutes · core',
+    slots: [
+      { type: 'Quad-dominant compound', sets: 4, reps: '6-8', variants: ['Back squat', 'Front squat', 'Leg press'] },
+      { type: 'Heup-dominant / glutes', sets: 3, reps: '8-10', variants: ['Hip thrust barbell', 'Bulgarian split squat', 'Sumo deadlift'] },
+      { type: 'Quad isolatie', sets: 3, reps: '12-15', variants: ['Leg extension', 'Walking lunges', 'Hack squat'] },
+      { type: 'Hamstring isolatie', sets: 3, reps: '10-12', variants: ['Lying leg curl', 'Seated leg curl', 'Nordic hamstring curl'] },
+      { type: 'Core', sets: 3, reps: '10-12', variants: ['Dead bug 3×10', 'Hanging knee raise', 'Ab wheel rollout'] }
+    ]
+  }
+};
+
+let currentUser = null;
+let currentDay = 'push';
+
+function storageKey(suffix) { return 'gym_' + currentUser + '_' + suffix; }
+
+function getSessionData() { try { return JSON.parse(localStorage.getItem(storageKey('session')) || '{}'); } catch(e) { return {}; } }
+function saveSessionData(d) { localStorage.setItem(storageKey('session'), JSON.stringify(d)); }
+function getVariants() { try { return JSON.parse(localStorage.getItem(storageKey('variants')) || '{}'); } catch(e) { return {}; } }
+function saveVariants(v) { localStorage.setItem(storageKey('variants'), JSON.stringify(v)); }
+function getHistory() { try { return JSON.parse(localStorage.getItem(storageKey('history')) || '[]'); } catch(e) { return []; } }
+function saveHistory(h) { localStorage.setItem(storageKey('history'), JSON.stringify(h)); }
+function getPRs() { try { return JSON.parse(localStorage.getItem(storageKey('prs')) || '{}'); } catch(e) { return {}; } }
+function savePRs(p) { localStorage.setItem(storageKey('prs'), JSON.stringify(p)); }
+
+function epley(kg, reps) {
+  if (!kg || !reps) return 0;
+  const k = parseFloat(kg), r = parseInt(reps);
+  if (r === 1) return k;
+  return Math.round(k * (1 + r / 30));
+}
+
+function getUserClass() { return currentUser === 'gauthier' ? 'g' : 'm'; }
+
+function login(user) {
+  currentUser = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  const uc = getUserClass();
+  const dot = document.getElementById('top-dot');
+  dot.className = 'user-dot ' + uc;
+  dot.textContent = user === 'gauthier' ? 'GV' : 'MV';
+  document.getElementById('top-name').textContent = user === 'gauthier' ? 'Gauthier' : 'Mathieu';
+  const now = new Date();
+  const wn = Math.ceil((now - new Date(now.getFullYear(), 0, 1)) / 604800000);
+  document.getElementById('top-week').textContent = 'week ' + wn + ' · ' + now.getFullYear();
+  document.querySelectorAll('.stat-val').forEach(el => el.className = 'stat-val ' + uc);
+  renderTabs();
+  updateStats();
+  currentDay = 'push';
+  renderSession();
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function renderTabs() {
+  const uc = getUserClass();
+  const tabs = [
+    { id: 'push', label: 'Push' },
+    { id: 'pull', label: 'Pull' },
+    { id: 'legs', label: 'Legs' },
+    { id: 'history', label: '≡ log', extra: 'hist' }
+  ];
+  document.getElementById('day-tabs').innerHTML = tabs.map(t =>
+    `<div class="day-tab ${t.extra || ''} ${t.id === currentDay ? 'active ' + uc : ''}" onclick="switchDay('${t.id}')">${t.label}</div>`
+  ).join('');
+}
+
+function switchDay(day) {
+  currentDay = day;
+  renderTabs();
+  if (day === 'history') {
+    document.getElementById('session-view').style.display = 'none';
+    document.getElementById('history-view').style.display = 'block';
+    renderHistory();
+  } else {
+    document.getElementById('session-view').style.display = 'block';
+    document.getElementById('history-view').style.display = 'none';
+    renderSession();
+  }
+}
+
+function getVariantKey(slotIdx) {
+  return currentDay + '_' + slotIdx;
+}
+function getSelectedVariant(slotIdx) {
+  const v = getVariants();
+  return v[getVariantKey(slotIdx)] || PROGRAM[currentDay].slots[slotIdx].variants[0];
+}
+function getDataKey(slotIdx) {
+  return currentDay + '_' + slotIdx + '_' + getSelectedVariant(slotIdx);
+}
+
+function getPrevPerf(slotIdx) {
+  const key = getDataKey(slotIdx);
+  const hist = getHistory();
+  for (let i = hist.length - 1; i >= 0; i--) {
+    if (hist[i].sets && hist[i].sets[key]) return hist[i].sets[key];
+  }
+  return null;
+}
+
+function renderSession() {
+  const prog = PROGRAM[currentDay];
+  const sd = getSessionData();
+  const prs = getPRs();
+  const uc = getUserClass();
+  let html = '<div class="session-label">' + prog.label + '</div>';
+
+  prog.slots.forEach((slot, si) => {
+    const sel = getSelectedVariant(si);
+    const prev = getPrevPerf(si);
+    const dk = getDataKey(si);
+    html += '<div class="slot">';
+    html += '<div class="slot-header">';
+    html += '<span class="slot-type">' + slot.type + '</span>';
+    html += '<select class="variant-select" onchange="changeVariant(' + si + ', this.value)">';
+    slot.variants.forEach(v => {
+      html += '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + v + '</option>';
+    });
+    html += '</select></div>';
+    html += '<div class="sets-row">';
+    for (let s = 0; s < slot.sets; s++) {
+      const cur = (sd[currentDay] && sd[currentDay][si] && sd[currentDay][si][s]) || {};
+      const prevSet = prev && prev[s];
+      const curE1 = epley(cur.kg, cur.reps);
+      const isPR = curE1 > 0 && prs[dk] && curE1 > prs[dk];
+      html += '<div class="set-card">';
+      html += '<div class="set-label">set ' + (s+1) + ' · ' + slot.reps + 'r</div>';
+      html += '<div class="set-inputs">';
+      html += '<input type="number" placeholder="kg" min="0" step="2.5" value="' + (cur.kg||'') + '" oninput="updateSet(' + si + ',' + s + ',\'kg\',this.value)">';
+      html += '<span class="set-sep">×</span>';
+      html += '<input type="number" placeholder="reps" min="1" max="30" value="' + (cur.reps||'') + '" oninput="updateSet(' + si + ',' + s + ',\'reps\',this.value)">';
+      html += '</div>';
+      if (prevSet && prevSet.kg) {
+        html += '<div class="prev-perf">vorig: ' + prevSet.kg + 'kg×' + prevSet.reps;
+        if (isPR) html += '<span class="pr-badge ' + uc + '">PR</span>';
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+  });
+
+  html += '<button class="save-btn ' + uc + '" onclick="saveSession()">sessie opslaan</button>';
+  document.getElementById('session-view').innerHTML = html;
+}
+
+function changeVariant(slotIdx, val) {
+  const v = getVariants();
+  v[getVariantKey(slotIdx)] = val;
+  saveVariants(v);
+  renderSession();
+}
+
+function updateSet(slotIdx, setIdx, field, val) {
+  const sd = getSessionData();
+  if (!sd[currentDay]) sd[currentDay] = {};
+  if (!sd[currentDay][slotIdx]) sd[currentDay][slotIdx] = {};
+  if (!sd[currentDay][slotIdx][setIdx]) sd[currentDay][slotIdx][setIdx] = {};
+  sd[currentDay][slotIdx][setIdx][field] = val;
+  saveSessionData(sd);
+}
+
+function saveSession() {
+  const prog = PROGRAM[currentDay];
+  const sd = getSessionData();
+  const prs = getPRs();
+  const hist = getHistory();
+  const now = new Date();
+  const entry = {
+    day: currentDay,
+    date: now.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+    ts: now.getTime(),
+    sets: {}
+  };
+  prog.slots.forEach((slot, si) => {
+    const dk = getDataKey(si);
+    const setsObj = (sd[currentDay] && sd[currentDay][si]) ? sd[currentDay][si] : {};
+    entry.sets[dk] = setsObj;
+    const e1s = Object.values(setsObj).map(s => epley(s.kg, s.reps));
+    const maxE1 = Math.max(...e1s, 0);
+    if (maxE1 > 0 && (!prs[dk] || maxE1 > prs[dk])) prs[dk] = maxE1;
+  });
+  hist.push(entry);
+  const newSd = getSessionData();
+  delete newSd[currentDay];
+  saveSessionData(newSd);
+  saveHistory(hist);
+  savePRs(prs);
+  updateStats();
+  showToast('sessie opgeslagen ✓');
+  renderSession();
+}
+
+function renderHistory() {
+  const hist = [...getHistory()].reverse().slice(0, 30);
+  const uc = getUserClass();
+  if (!hist.length) {
+    document.getElementById('history-view').innerHTML = '<div class="empty-hist">// nog geen sessies gelogd</div>';
+    return;
+  }
+  let html = '<div class="hist-header">recente sessies</div>';
+  hist.forEach(h => {
+    const prog = PROGRAM[h.day];
+    const dayLabel = h.day || '?';
+    html += '<div class="hist-item">';
+    html += '<div class="hist-date">' + h.date + '<span class="hist-day-badge ' + dayLabel + '">' + dayLabel + '</span></div>';
+    if (h.sets) {
+      const lines = Object.entries(h.sets).map(([key, setsObj]) => {
+        const parts = key.split('_');
+        const variant = parts.slice(2).join('_');
+        const vals = Object.values(setsObj).filter(s => s.kg).map(s => s.kg + '×' + s.reps);
+        return vals.length ? variant + ': ' + vals.join(', ') : null;
+      }).filter(Boolean);
+      html += '<div class="hist-detail">' + lines.join('<br>') + '</div>';
+    }
+    html += '</div>';
+  });
+  document.getElementById('history-view').innerHTML = html;
+}
+
+function updateStats() {
+  const hist = getHistory();
+  const prs = getPRs();
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  weekStart.setHours(0,0,0,0);
+  const weekCount = hist.filter(h => h.ts >= weekStart.getTime()).length;
+  document.getElementById('stat-total').textContent = hist.length;
+  document.getElementById('stat-week').textContent = weekCount;
+  document.getElementById('stat-prs').textContent = Object.keys(prs).length;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.className = 'toast show ' + getUserClass();
+  t.textContent = msg;
+  setTimeout(() => { t.className = 'toast ' + getUserClass(); }, 2200);
+}
+</script>
+</body>
+</html>
